@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Vigie — Déposer une déclaration DIPA</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#1D1D1F; --desk:#F6F6F8; --paper:#FFFFFF; --paper-2:#EDEDF0; --line:#D8D8DC;
+    --stamp:#F6130E; --stamp-dark:#C4100B; --green-ok:#1E7B45;
+    --text-dark:#1D1D1F; --text-mute:rgba(29,29,31,0.62);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--desk);color:var(--text-dark);font-family:'Inter',sans-serif;min-height:100vh;}
+  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px;}
+  header.top{text-align:center;margin-bottom:26px;}
+  h1{font-size:24px;margin:0 0 4px;}
+  .subtitle{font-size:13px;color:var(--text-mute);}
+  .card{background:var(--paper);border-radius:6px;padding:26px;box-shadow:0 8px 24px rgba(19,32,54,0.08);border:1px solid rgba(19,32,54,0.06);}
+  .section-label{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--paper);background:#0E2882;padding:7px 16px;border-radius:3px;margin:26px 0 16px;}
+  .section-label:first-of-type{margin-top:4px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .grid.two{grid-template-columns:1fr 1fr;}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+  .field label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--text-mute);}
+  .field input, .field select{border:none;border-bottom:1.5px solid var(--line);background:transparent;padding:7px 2px;font-family:'Inter';font-size:14.5px;color:var(--text-dark);}
+  .field input:focus, .field select:focus{outline:none;border-bottom-color:#0E2882;}
+  .req{color:var(--stamp);margin-left:2px;}
+  .error-msg{display:none;color:var(--stamp-dark);font-size:11px;margin-top:3px;}
+  .field.error input, .field.error select{border-bottom-color:var(--stamp);border-bottom-width:2px;}
+  .field.error .error-msg{display:block;}
+  .btn{font-size:13px;font-weight:600;letter-spacing:0.3px;border:none;padding:13px 26px;border-radius:10px;cursor:pointer;background:#0E2882;color:#C1E7FF;transition:background .15s ease,color .15s ease;}
+  .btn:hover{background:#C1E7FF;color:#0E2882;}
+  .btn:disabled{opacity:0.5;cursor:not-allowed;}
+  .choix{display:flex;flex-direction:column;align-items:center;gap:12px;margin:20px 0 26px;}
+  .choix button{width:70%;max-width:280px;padding:14px;text-align:center;font-size:13px;border:none;border-radius:10px;cursor:pointer;background:#C1E7FF;color:#0E2882;transition:background .15s ease,color .15s ease;}
+  .choix button:hover{background:#0E2882;color:#C1E7FF;}
+  #photoStatus{font-size:12.5px;color:var(--text-mute);margin:-16px 0 20px;display:none;}
+  .confirmation{text-align:center;padding:40px 20px;}
+  .confirmation .icone{width:64px;height:64px;border-radius:50%;background:#E1F0E7;color:var(--green-ok);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 18px;}
+  .confirmation h2{margin:0 0 8px;}
+  .confirmation p{color:var(--text-mute);font-size:14px;}
+  .confirmation .ref{font-family:monospace;font-size:13px;background:var(--paper-2);padding:8px 14px;border-radius:6px;display:inline-block;margin-top:12px;}
+  .helptext{font-size:12.5px;color:var(--text-mute);margin-top:10px;line-height:1.5;}
+  @media (max-width:700px){.grid,.grid.two{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Déclaration d'importation de produits alimentaires</h1>
+    <div class="subtitle">Dépôt en ligne — Ministère du Commerce, Division de la Consommation et de la Sécurité des Consommateurs</div>
+  </header>
+
+  <div class="card" id="cardPrincipale">
+    <div id="vueFormulaire">
+      <div class="choix" id="choixModeRemplissage">
+        <button type="button" id="btnModeManuel">✍️<br>Remplir manuellement</button>
+        <button type="button" id="btnModePhoto">📷<br>Remplir depuis une photo du document</button>
+      </div>
+      <input type="file" id="inputPhotoDocument" accept="image/*" capture="environment" style="display:none;">
+      <div id="photoStatus"></div>
+
+      <div id="formDeclaration" style="display:none;">
+
+        <div class="section-label">Importateur</div>
+        <div class="grid">
+          <div class="field"><label>Nom de l'entreprise importatrice</label><input type="text" id="nomEntreprise" required></div>
+          <div class="field"><label>NINEA</label><input type="text" id="ninea" required></div>
+          <div class="field"><label>R.C. (Registre de Commerce)</label><input type="text" id="rc" required></div>
+          <div class="field"><label>Carte Import/Export N°</label><input type="text" id="carteImpExp" required></div>
+          <div class="field"><label>Fournisseur</label><input type="text" id="fournisseur" required></div>
+          <div class="field"><label>Adresse — Dépôt</label><input type="text" id="adresseDepot"></div>
+          <div class="field"><label>Adresse — Magasin</label><input type="text" id="adresseMagasin"></div>
+          <div class="field"><label>Tel / Fax / Email</label><input type="text" id="contactImportateur"></div>
+        </div>
+
+        <div class="section-label">Transitaire &amp; agent</div>
+        <div class="grid">
+          <div class="field"><label>Société de transit</label><input type="text" id="societeTransit"></div>
+          <div class="field"><label>Nom de l'agent</label><input type="text" id="nomAgent"></div>
+          <div class="field"><label>N° agrément ou crédit</label><input type="text" id="numeroAgrement"></div>
+          <div class="field"><label>Date de l'agrément</label><input type="date" id="dateAgrement"></div>
+          <div class="field"><label>CI N°</label><input type="text" id="ciNumero"></div>
+          <div class="field"><label>Adresse (transitaire)</label><input type="text" id="adresseTransit"></div>
+          <div class="field"><label>Téléphone (transitaire)</label><input type="text" id="telTransit"></div>
+        </div>
+
+        <div class="section-label">Produit déclaré</div>
+        <div class="grid">
+          <div class="field">
+            <label>Nature du produit</label>
+            <select id="produit" required>
+              <option value="Riz">Riz</option>
+              <option value="Huile alimentaire">Huile alimentaire</option>
+              <option value="Lait en poudre">Lait en poudre</option>
+              <option value="Sucre">Sucre</option>
+              <option value="Poisson congelé">Poisson congelé</option>
+              <option value="Conserves">Conserves</option>
+            </select>
+          </div>
+          <div class="field"><label>Marque</label><input type="text" id="marque"></div>
+          <div class="field"><label>Poids total (kg)</label><input type="number" id="poids" min="0" required></div>
+          <div class="field"><label>Prix unitaire (FCFA/kg)</label><input type="number" id="prixUnitaire" min="0" required></div>
+          <div class="field"><label>Valeur totale (FCFA) — auto</label><input type="number" id="valeur" min="0" required></div>
+          <div class="field"><label>Pays d'origine</label>
+            <select id="paysOrigine"><option>Chine</option><option>France</option><option>Émirats Arabes Unis</option><option>Turquie</option><option>Nigeria</option><option>Maroc</option><option>Thaïlande</option></select>
+          </div>
+          <div class="field"><label>Pays de provenance</label>
+            <select id="paysProvenance"><option>Chine</option><option>France</option><option>Émirats Arabes Unis</option><option>Turquie</option><option>Nigeria</option><option>Maroc</option><option>Thaïlande</option></select>
+          </div>
+          <div class="field"><label>Date de fabrication</label><input type="date" id="dateFabrication" required></div>
+          <div class="field"><label>DLC / DLUO</label><input type="date" id="dateDLC" required></div>
+          <div class="field"><label>N° Phyto</label><input type="text" id="phytoNumero"></div>
+        </div>
+        <div class="helptext">La référence du document, la date de délivrance, la fin de validité et le visa DCSC sont générés automatiquement par le système après dépôt.</div>
+
+        <div style="margin-top:22px;">
+          <button type="button" class="btn" id="btnSoumettre">Soumettre ma déclaration</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="vueConfirmation" class="confirmation" style="display:none;">
+      <div class="icone">✓</div>
+      <h2>Déclaration soumise</h2>
+      <p>Votre déclaration a bien été transmise et est en attente de vérification par un agent de la DCSC.</p>
+      <div class="ref" id="refConfirmation"></div>
+      <div style="margin-top:24px;"><button type="button" class="btn" id="btnNouvelleDeclaration">Déposer une autre déclaration</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://tbplantqvvlsfzgegzee.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRicGxhbnRxdnZsc2Z6Z2VnemVlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MTg3MjAsImV4cCI6MjEwMTA5NDcyMH0.IM57eUiTIDk_Jo5YW5mCvhghC82SXbNOvOZ-DrElpqI';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const API_ANALYSE_DIPA = 'https://vigie-vision-api-kohl.vercel.app/api/analyser-dipa';
+
+document.getElementById('btnModeManuel').addEventListener('click', ()=>{
+  document.getElementById('choixModeRemplissage').style.display = 'none';
+  document.getElementById('formDeclaration').style.display = '';
+});
+
+document.getElementById('btnModePhoto').addEventListener('click', ()=>{
+  document.getElementById('inputPhotoDocument').click();
+});
+
+function fileVersBase64(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+const sanitizers = {
+  ninea: v => v.replace(/[^0-9]/g,'').slice(0,10),
+  rc: v => v.replace(/[^A-Za-z0-9.]/g,'').toUpperCase(),
+  carteImpExp: v => v.replace(/[^A-Za-z0-9-]/g,'').toUpperCase(),
+  ciNumero: v => v.replace(/[^0-9]/g,'').slice(0,15),
+  telTransit: v => v.replace(/[^0-9]/g,'').slice(0,15),
+};
+Object.keys(sanitizers).forEach(id=>{
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('input', ()=>{ el.value = sanitizers[id](el.value); });
+});
+
+const champPoids = document.getElementById('poids');
+const champPrix = document.getElementById('prixUnitaire');
+const champValeur = document.getElementById('valeur');
+function calculerValeurTotale(){
+  const p = Number(champPoids.value), pr = Number(champPrix.value);
+  if(p > 0 && pr > 0) champValeur.value = Math.round(p * pr);
+}
+champPoids.addEventListener('input', calculerValeurTotale);
+champPrix.addEventListener('input', calculerValeurTotale);
+
+document.querySelectorAll('#formDeclaration .field').forEach(f=>{
+  const el = f.querySelector('[required]');
+  if(!el) return;
+  const label = f.querySelector('label');
+  if(label && !label.querySelector('.req')) label.insertAdjacentHTML('beforeend', ' <span class="req">*</span>');
+  if(!f.querySelector('.error-msg')) f.insertAdjacentHTML('beforeend', '<div class="error-msg">Champ obligatoire</div>');
+  el.addEventListener('input', ()=> f.classList.remove('error'));
+  el.addEventListener('change', ()=> f.classList.remove('error'));
+});
+
+function validerFormulaire(){
+  let valide = true;
+  let premierInvalide = null;
+  document.querySelectorAll('#formDeclaration [required]').forEach(el=>{
+    const field = el.closest('.field');
+    const vide = !el.value || !el.value.toString().trim();
+    if(vide){
+      valide = false;
+      field.classList.add('error');
+      if(!premierInvalide) premierInvalide = el;
+    } else {
+      field.classList.remove('error');
+    }
+  });
+  if(!valide && premierInvalide){
+    premierInvalide.focus();
+    premierInvalide.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+  return valide;
+}
+
+function genererReference(){
+  const annee = new Date().getFullYear();
+  const suffixe = String(Math.floor(10000 + Math.random()*89999));
+  return `DIPA-${annee}-${suffixe}`;
+}
+
+document.getElementById('btnSoumettre').addEventListener('click', async function(){
+  if(!validerFormulaire()) return;
+  const btn = this;
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours…';
+
+  const auj = new Date();
+  const fin = new Date(auj);
+  fin.setMonth(fin.getMonth() + 2);
+
+  const val = (id) => document.getElementById(id).value.trim();
+
+  const decl = {
+    reference: genererReference(),
+    ninea: val('ninea'),
+    rc: val('rc'),
+    carte_imp_exp: val('carteImpExp'),
+    fournisseur: val('fournisseur'),
+    adresse_depot: val('adresseDepot'),
+    adresse_magasin: val('adresseMagasin'),
+    contact_importateur: val('contactImportateur'),
+    societe_transit: val('societeTransit'),
+    nom_agent: val('nomAgent'),
+    numero_agrement: val('numeroAgrement'),
+    date_agrement: document.getElementById('dateAgrement').value || null,
+    ci_numero: val('ciNumero'),
+    adresse_transit: val('adresseTransit'),
+    tel_transit: val('telTransit'),
+    phyto_numero: val('phytoNumero'),
+    produit: document.getElementById('produit').value,
+    marque: val('marque'),
+    poids: Number(document.getElementById('poids').value),
+    prix_unitaire: Number(document.getElementById('prixUnitaire').value),
+    valeur: Number(document.getElementById('valeur').value),
+    pays_origine: document.getElementById('paysOrigine').value,
+    pays_provenance: document.getElementById('paysProvenance').value,
+    date_fabrication: document.getElementById('dateFabrication').value || null,
+    date_dlc: document.getElementById('dateDLC').value || null,
+    date_delivrance: auj.toISOString().slice(0,10),
+    fin_validite: fin.toISOString().slice(0,10),
+    visa_present: true,
+    statut: 'attente',
+    entite_id: val('nomEntreprise')
+  };
+
+  try {
+    const { data, error } = await sb.from('declarations').insert(decl).select().single();
+    if(error) throw error;
+    afficherConfirmation(data.reference);
+  } catch(err){
+    alert("Une erreur est survenue lors de l'envoi. Vérifiez votre connexion et réessayez.\n\n" + (err.message || ''));
+    btn.disabled = false;
+    btn.textContent = 'Soumettre ma déclaration';
+  }
+});
+
+function afficherConfirmation(reference){
+  document.getElementById('vueFormulaire').style.display = 'none';
+  document.getElementById('refConfirmation').textContent = reference;
+  document.getElementById('vueConfirmation').style.display = '';
+}
+
+document.getElementById('btnNouvelleDeclaration').addEventListener('click', ()=>{
+  document.querySelectorAll('#formDeclaration input, #formDeclaration select').forEach(el=>{
+    if(el.tagName === 'SELECT') el.selectedIndex = 0;
+    else el.value = '';
+  });
+  document.querySelectorAll('#formDeclaration .field.error').forEach(f=>f.classList.remove('error'));
+  const btn = document.getElementById('btnSoumettre');
+  btn.disabled = false;
+  btn.textContent = 'Soumettre ma déclaration';
+  document.getElementById('vueConfirmation').style.display = 'none';
+  document.getElementById('formDeclaration').style.display = 'none';
+  document.getElementById('choixModeRemplissage').style.display = 'flex';
+  document.getElementById('vueFormulaire').style.display = '';
+});
+
+document.getElementById('inputPhotoDocument').addEventListener('change', async (e)=>{
+  if(!e.target.files || !e.target.files[0]) return;
+  const file = e.target.files[0];
+  const status = document.getElementById('photoStatus');
+  status.style.display = 'block';
+  status.textContent = 'Analyse du document en cours…';
+  status.style.color = 'var(--text-mute)';
+
+  try {
+    const base64 = await fileVersBase64(file);
+    const reponse = await fetch(API_ANALYSE_DIPA, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ image: base64, mediaType: file.type || 'image/jpeg' })
+    });
+    const data = await reponse.json();
+    if(!reponse.ok || !data.champs) throw new Error(data.error || 'Réponse inexploitable');
+    remplirDepuisChampsExtraits(data.champs);
+    status.textContent = 'Champs extraits automatiquement de la photo, merci de vérifier avant de soumettre.';
+    status.style.color = 'var(--stamp)';
+  } catch(err){
+    status.textContent = "L'analyse automatique n'a pas abouti — merci de remplir manuellement.";
+    status.style.color = 'var(--stamp)';
+    document.getElementById('choixModeRemplissage').style.display = 'none';
+    document.getElementById('formDeclaration').style.display = '';
+  }
+  setTimeout(()=>{ status.style.display = 'none'; }, 7000);
+  e.target.value = '';
+});
+
+function remplirDepuisChampsExtraits(champs){
+  const set = (id, val, fn) => { if(val !== undefined && val !== null && val !== ''){ const el = document.getElementById(id); if(el) el.value = fn ? fn(val.toString()) : val; } };
+
+  set('ninea', champs.ninea, sanitizers.ninea);
+  set('rc', champs.rc, sanitizers.rc);
+  set('carteImpExp', champs.carteImpExp, sanitizers.carteImpExp);
+  set('fournisseur', champs.fournisseur);
+  set('adresseDepot', champs.adresseDepot);
+  set('adresseMagasin', champs.adresseMagasin);
+  set('contactImportateur', champs.contactImportateur);
+  set('societeTransit', champs.societeTransit);
+  set('nomAgent', champs.nomAgent);
+  set('numeroAgrement', champs.numeroAgrement);
+  set('ciNumero', champs.ciNumero, sanitizers.ciNumero);
+  set('adresseTransit', champs.adresseTransit);
+  set('telTransit', champs.telTransit, sanitizers.telTransit);
+  set('phytoNumero', champs.phytoNumero);
+  set('marque', champs.marque);
+  set('dateFabrication', champs.dateFabrication);
+  set('dateDLC', champs.dateDLC);
+
+  const produitsValides = ['Riz','Huile alimentaire','Lait en poudre','Sucre','Poisson congelé','Conserves'];
+  if(produitsValides.includes(champs.produit)) document.getElementById('produit').value = champs.produit;
+
+  const paysValides = ['Chine','France','Émirats Arabes Unis','Turquie','Nigeria','Maroc','Thaïlande'];
+  if(paysValides.includes(champs.paysOrigine)) document.getElementById('paysOrigine').value = champs.paysOrigine;
+  if(paysValides.includes(champs.paysProvenance)) document.getElementById('paysProvenance').value = champs.paysProvenance;
+
+  if(champs.poids) document.getElementById('poids').value = champs.poids;
+  if(champs.prixUnitaire) document.getElementById('prixUnitaire').value = champs.prixUnitaire;
+  if(champs.valeur && Number(champs.valeur) > 0){
+    document.getElementById('valeur').value = champs.valeur;
+  } else {
+    calculerValeurTotale();
+  }
+
+  document.querySelectorAll('#formDeclaration .field.error').forEach(f=>f.classList.remove('error'));
+  document.getElementById('choixModeRemplissage').style.display = 'none';
+  document.getElementById('formDeclaration').style.display = '';
+}
+</script>
+</body>
+</html>
