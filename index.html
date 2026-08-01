@@ -67,6 +67,15 @@
 
       <div id="formDeclaration" style="display:none;">
 
+        <div style="background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:22px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Adresse email <span class="req">*</span></label>
+            <input type="email" id="emailContact" placeholder="vous@exemple.com" required>
+            <div class="error-msg"></div>
+          </div>
+          <div class="helptext" style="margin-top:8px;margin-bottom:0;">Votre DIPA visé vous sera envoyé à cette adresse une fois la vérification terminée.</div>
+        </div>
+
         <div class="section-label">Importateur</div>
         <div class="grid">
           <div class="field"><label>Nom de l'entreprise importatrice</label><input type="text" id="nomEntreprise" required></div>
@@ -202,11 +211,24 @@ function validerFormulaire(){
     if(vide){
       valide = false;
       field.classList.add('error');
+      const msg = field.querySelector('.error-msg');
+      if(msg) msg.textContent = 'Champ obligatoire';
       if(!premierInvalide) premierInvalide = el;
     } else {
       field.classList.remove('error');
     }
   });
+
+  const emailEl = document.getElementById('emailContact');
+  const emailField = emailEl.closest('.field');
+  const emailValide = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim());
+  if(emailEl.value.trim() && !emailValide){
+    valide = false;
+    emailField.classList.add('error');
+    emailField.querySelector('.error-msg').textContent = 'Adresse email invalide';
+    if(!premierInvalide) premierInvalide = emailEl;
+  }
+
   if(!valide && premierInvalide){
     premierInvalide.focus();
     premierInvalide.scrollIntoView({behavior:'smooth', block:'center'});
@@ -262,7 +284,8 @@ document.getElementById('btnSoumettre').addEventListener('click', async function
     fin_validite: fin.toISOString().slice(0,10),
     visa_present: true,
     statut: 'attente',
-    entite_id: val('nomEntreprise')
+    entite_id: val('nomEntreprise'),
+    email: val('emailContact')
   };
 
   try {
